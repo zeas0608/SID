@@ -22,7 +22,7 @@ function load(){try{let d=JSON.parse(localStorage.getItem(storageKey));if(d?.ver
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(db));return true}catch(e){alert("保存容量を超えました。JSONバックアップを保存してください。");return false}}
 const unique=a=>[...new Set(a)];
 function options(el,arr,empty){const prev=el.value;el.innerHTML=(empty===null?"":'<option value="">'+esc(empty)+'</option>')+arr.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");if(arr.includes(prev))el.value=prev}
-function refresh(){const airports=unique([...(db.airports||[]),...db.sids.map(r=>r.airport),...db.alts.map(r=>r.airport)]).sort();options($("airport"),airports,null);$("counts").textContent=airports.length+" 空港 / SID候補 "+db.sids.length+" 件 / 高度候補 "+db.alts.length+" 件 / 要確認PDF "+(db.issues||[]).length+" 件";$("summary").textContent="Charts: "+(db.chartDate||"未読込")+"  |  ALT: "+(db.altEdition||"未読込")+"  |  "+airports.length+" airports";runways();search()}
+function refresh(){const airports=unique([...(db.airports||[]),...db.sids.map(r=>r.airport),...db.alts.map(r=>r.airport)]).sort();options($("airport"),airports,null);$("counts").textContent=airports.length+" 空港 / SID候補 "+db.sids.length+" 件 / 高度候補 "+db.alts.length+" 件 / 要確認PDF "+(db.shared?db.unparsedPdfCount:(db.issues||[]).length)+" 件";$("summary").textContent="Charts: "+(db.chartDate||"未読込")+"  |  ALT: "+(db.altEdition||"未読込")+"  |  "+airports.length+" airports";runways();search()}
 function runways(){options($("rwy"),unique(db.sids.filter(r=>r.airport===$("airport").value).flatMap(r=>r.rwys)).sort(),"ALL / 未指定")}
 function tab(data){$("dataView").hidden=!data;$("searchView").hidden=data;$("dataTab").classList.toggle("active",data);$("searchTab").classList.toggle("active",!data)}
 $("dataTab").onclick=()=>tab(true);$("searchTab").onclick=()=>{tab(false);$("fix").focus()};
@@ -80,7 +80,7 @@ $("date").value=new Date(Date.now()+9*3600000).toISOString().slice(0,10);async f
  try{
   const [s,a]=await Promise.all(["data/sids.json","data/altitudes.json"].map(async p=>{let res=await fetch(p,{cache:"no-cache"});if(!res.ok)throw Error(p+" HTTP "+res.status);return res.json()}));
   if(!Array.isArray(s.sids)||!Array.isArray(a.alts))throw Error("データ形式エラー");
-  db={version:1,sids:s.sids,alts:a.alts,airports:a.airports||[],chartDate:s.chartDate,altEdition:a.altEdition,issues:[],shared:true};
+  db={version:1,sids:s.sids,alts:a.alts,airports:a.airports||[],chartDate:s.chartDate,altEdition:a.altEdition,issues:[],unparsedPdfCount:s.unparsedPdfCount,shared:true};
   save(); $("sharedStatus").textContent=s.airports+" 空港 / "+s.procedures+" SID候補 / "+a.alts.length+" 移管高度行 / 解析未完 "+s.unparsedPdfCount+" PDF";
  }catch(e){load();$("sharedStatus").textContent="共通データ取得エラー: "+e.message+" / 保存データがあれば使用します。"}
  finally{loading=false;refresh()}
